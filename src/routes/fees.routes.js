@@ -4,6 +4,7 @@ import {
   getMonthClosureStatus,
   getStudentDues,
   getFeeList,
+  getStudentFeeDetailsController,
   payFee,
   getInvoice,
   getFeeDashboardOverview,
@@ -77,6 +78,13 @@ router.get("/dues/:student_id", adminOrTeacher, getStudentDues);
  * Admin or Teacher
  */
 router.get("/list", adminOrTeacher, getFeeList);
+
+/**
+ * GET /api/fees/student-fee-details?class=&section=&roll_no=&month=
+ * Get specific student fee details and itemized breakdown for Pay Counter
+ * Admin or Teacher
+ */
+router.get("/student-fee-details", adminOrTeacher, getStudentFeeDetailsController);
 
 /**
  * POST /api/fees/pay

@@ -133,6 +133,7 @@ export const loadBillNotificationContext = async (billId) => {
   const advanceUsed = Math.max(advanceFromLedger, advanceFromPayments);
   const activeAdvanceBalance = activeAdvanceRows?.reduce((sum, row) => sum + Number.parseFloat(row.amount || 0), 0) || 0;
   const totalAmount = Number.parseFloat(bill.total_amount || 0);
+  const totalPaid = directPaid;
   const totalPaidIncludingAdvance = directPaid + advanceUsed;
   const remaining = Math.max(0, totalAmount - totalPaidIncludingAdvance);
 

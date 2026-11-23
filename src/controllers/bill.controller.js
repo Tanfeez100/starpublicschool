@@ -5,16 +5,32 @@ import { calculatePreviousDue } from "../utils/feeHelper.js";
 import { sendStudentPushNotification } from "../services/studentNotificationService.js";
 
 const normalizeClassToken = (value) => {
-  const text = String(value ?? "").trim().replace(/\s+/g, " ");
+  const text = String(value ?? "").trim();
   if (!text) return "";
-  const compact = text.replace(/[\s-]+/g, "").toLowerCase();
-  return compact === "mothercare" || compact === "nursery" ? "Nursery" : text;
+  const cleaned = text.replace(/^class\s*/i, "").trim();
+  const compact = cleaned.replace(/[\s-]+/g, "").toLowerCase();
+  if (compact === "mothercare" || compact === "nursery") return "Nursery";
+  if (compact === "lkg") return "LKG";
+  if (compact === "ukg") return "UKG";
+  const numMatch = compact.match(/^(\d+)/);
+  if (numMatch) return numMatch[1];
+  return cleaned || text;
 };
 
 const buildClassVariants = (value) => {
+  const raw = String(value ?? "").trim();
   const normalized = normalizeClassToken(value);
-  if (!normalized) return [];
-  return normalized === "Nursery" ? ["Nursery", ["Mother", "Care"].join(" ")] : [normalized];
+  const set = new Set();
+  if (raw) set.add(raw);
+  if (normalized) {
+    set.add(normalized);
+    set.add(`Class ${normalized}`);
+    if (normalized === "Nursery") {
+      set.add("Mother Care");
+      set.add("MotherCare");
+    }
+  }
+  return Array.from(set).filter(Boolean);
 };
 // Admin client for bill operations (uses service role key to bypass RLS)
 const supabaseAdmin = createClient(
@@ -73,7 +89,7 @@ export const getBillsDownloadData = async (req, res) => {
       const msg = className
         ? `No active students found in class ${className}. All students may have left.`
         : "No active students found.";
-      return res.status(404).json({ message: msg, month, class: className || "All", totalBills: 0, bills: [] });
+      return res.json({ message: msg, month, class: className || "All", totalBills: 0, bills: [] });
     }
 
     const activeStudentIds = activeStudents.map(s => s.id);
@@ -97,7 +113,7 @@ export const getBillsDownloadData = async (req, res) => {
       const msg = className
         ? `No bills found for class ${className} in ${month}.`
         : `No bills found for ${month}.`;
-      return res.status(404).json({ message: msg, month, class: className || "All", totalBills: 0, bills: [] });
+      return res.json({ message: msg, month, class: className || "All", totalBills: 0, bills: [] });
     }
 
     // ✅ STEP 3: Format each bill safely
@@ -221,7 +237,7 @@ export const getBillsDownloadData = async (req, res) => {
       const msg = className
         ? `No bills found for active students in class ${className} for ${month}.`
         : `No bills found for active students in ${month}.`;
-      return res.status(404).json({ message: msg, month, class: className || "All", totalBills: 0, bills: [] });
+      return res.json({ message: msg, month, class: className || "All", totalBills: 0, bills: [] });
     }
 
     // ✅ Sort bills: Class -> Section (A, B, C...) -> Roll Number numerically (1, 2, 3...)
@@ -283,6 +299,7 @@ export const getBillsDownloadData = async (req, res) => {
  */
 export const createBillsForClass = async (className, month, section = null, options = {}) => {
   const {
+    include_tuition_fee = true,
     include_exam_fee = true,
     include_annual_fee = true,
     include_computer_fee = true,
@@ -315,7 +332,7 @@ export const createBillsForClass = async (className, month, section = null, opti
   // 👨‍🎓 Fetch ONLY ACTIVE students (exclude inactive/left students)
   let studentQuery = supabaseAdmin
     .from("students")
-    .select("id, uses_transport, transport_charge, section")
+    .select("id, name, class, section, roll_no, uses_transport, transport_charge")
     .in("class", classVariants)
     .eq("status", "active");
 
@@ -349,6 +366,12 @@ export const createBillsForClass = async (className, month, section = null, opti
     else if (name.includes("annual")) annual += amt;
     else if (name.includes("computer")) computer += amt;
   });
+
+  if (!feeRows || feeRows.length === 0 || (tuition === 0 && exam === 0 && annual === 0 && computer === 0)) {
+    tuition = 800;
+    computer = 200;
+    exam = 200;
+  }
 
   const results = await Promise.all(
     students.map(async (student) => {
@@ -436,7 +459,7 @@ export const createBillsForClass = async (className, month, section = null, opti
         const baseFee =
           migrationStudentData
             ? 0 // Migration month: no fees, only migrated pending due
-            : tuition +
+            : (include_tuition_fee ? tuition : 0) +
             (include_exam_fee ? exam : 0) +
             (include_annual_fee ? annual : 0) +
             (include_computer_fee ? computer : 0) +
@@ -595,7 +618,7 @@ export const createBillsForClass = async (className, month, section = null, opti
           ]
           : [
             // Regular months: Show all fees
-            { fee_name: "Tuition Fee", amount: tuition },
+            { fee_name: "Tuition Fee", amount: include_tuition_fee ? tuition : 0 },
             { fee_name: "Exam Fee", amount: include_exam_fee ? exam : 0 },
             { fee_name: "Annual Fee", amount: include_annual_fee ? annual : 0 },
             { fee_name: "Computer Fee", amount: include_computer_fee ? computer : 0 },
@@ -636,7 +659,7 @@ export const createBillsForClass = async (className, month, section = null, opti
                   roll_no: student.roll_no || null,
                 },
                 breakdown: {
-                  tuition_fee: tuition,
+                  tuition_fee: include_tuition_fee ? tuition : 0,
                   exam_fee: include_exam_fee ? exam : 0,
                   annual_fee: include_annual_fee ? annual : 0,
                   computer_fee: include_computer_fee ? computer : 0,
@@ -688,6 +711,7 @@ export const generateBillsForClass = async (req, res) => {
       class: className,
       month,
       section,
+      include_tuition_fee = true,
       include_exam_fee = true,
       include_annual_fee = true,
       include_computer_fee = true,
@@ -695,6 +719,7 @@ export const generateBillsForClass = async (req, res) => {
     } = req.body;
 
     const summary = await createBillsForClass(className, month, section, {
+      include_tuition_fee,
       include_exam_fee,
       include_annual_fee,
       include_computer_fee,

@@ -1,5 +1,6 @@
 import { supabase } from "../services/supabase.js";
 import { getDues, getTotalPaid, getTotalFee, calculateAdvance } from "../utils/feeHelper.js";
+import { createBillsForClass } from "./bill.controller.js";
 import {
   loadBillNotificationContext,
   sendStudentPushNotification,
@@ -14,16 +15,45 @@ import {
 const toSafeString = (value) => String(value ?? "").trim();
 
 const normalizeClassToken = (value) => {
-  const text = toSafeString(value).replace(/\s+/g, " ");
+  const text = toSafeString(value).trim();
   if (!text) return "";
-  const compact = text.replace(/[\s-]+/g, "").toLowerCase();
-  return compact === "mothercare" || compact === "nursery" ? "Nursery" : text;
+  const cleaned = text.replace(/^class\s*/i, "").trim();
+  const compact = cleaned.replace(/[\s-]+/g, "").toLowerCase();
+  if (compact === "mothercare" || compact === "nursery") return "Nursery";
+  if (compact === "lkg") return "LKG";
+  if (compact === "ukg") return "UKG";
+  const numMatch = compact.match(/^(\d+)/);
+  if (numMatch) return numMatch[1];
+  return cleaned || text;
 };
 
 const buildClassVariants = (value) => {
+  const raw = toSafeString(value).trim();
   const normalized = normalizeClassToken(value);
-  if (!normalized) return [];
-  return normalized === "Nursery" ? ["Nursery", ["Mother", "Care"].join(" ")] : [normalized];
+  const set = new Set();
+  if (raw) set.add(raw);
+  if (normalized) {
+    set.add(normalized);
+    set.add(`Class ${normalized}`);
+    if (normalized === "Nursery") {
+      set.add("Mother Care");
+      set.add("MotherCare");
+    }
+  }
+  return Array.from(set).filter(Boolean);
+};
+
+const buildRollVariants = (rollNumber) => {
+  const text = toSafeString(rollNumber);
+  if (!text) return [];
+  const set = new Set([text]);
+  const parsed = parseInt(text, 10);
+  if (!isNaN(parsed)) {
+    set.add(String(parsed));
+    set.add(String(parsed).padStart(2, "0"));
+    set.add(String(parsed).padStart(3, "0"));
+  }
+  return Array.from(set);
 };
 
 const resolveCurrentStudentForPayment = async ({
@@ -31,16 +61,18 @@ const resolveCurrentStudentForPayment = async ({
   rollNumber,
   section,
 }) => {
-  const classToken = normalizeClassToken(className);
-  const classVariants = buildClassVariants(classToken);
-  const rollToken = toSafeString(rollNumber);
+  const classVariants = buildClassVariants(className);
+  const rollVariants = buildRollVariants(rollNumber);
   const sectionToken = toSafeString(section);
+
+  const studentFields =
+    "id, name, father_name, mother_name, mobile, admission_number, class, section, roll_no, status, uses_transport, transport_charge, academic_year, created_at";
 
   let query = supabase
     .from("students")
-    .select("id, class, section, roll_no, status, academic_year, created_at")
+    .select(studentFields)
     .in("class", classVariants)
-    .eq("roll_no", rollToken)
+    .in("roll_no", rollVariants)
     .eq("status", "active")
     .order("academic_year", { ascending: false })
     .order("created_at", { ascending: false })
@@ -59,21 +91,16 @@ const resolveCurrentStudentForPayment = async ({
     return { student: data[0], error: null };
   }
 
-  // Fallback: if the active row is not found because section matching is stored
-  // differently, try a direct class/roll lookup and still prefer the latest row.
+  // Fallback: without section filter if section mismatch
   let fallbackQuery = supabase
     .from("students")
-    .select("id, class, section, roll_no, status, academic_year, created_at")
+    .select(studentFields)
     .in("class", classVariants)
-    .eq("roll_no", rollToken)
+    .in("roll_no", rollVariants)
     .eq("status", "active")
     .order("academic_year", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(1);
-
-  if (sectionToken) {
-    fallbackQuery = fallbackQuery.eq("section", sectionToken);
-  }
 
   const { data: fallbackData, error: fallbackError } = await fallbackQuery;
   if (fallbackError) {
@@ -421,8 +448,10 @@ export const getFeeList = async (req, res) => {
     }
 
     if (month && (!bills || bills.length === 0)) {
-      return res.status(404).json({
-        message: "Bill not generated for this month",
+      return res.json({
+        message: "No bills found for this month",
+        data: [],
+        count: 0,
       });
     }
 
@@ -684,6 +713,208 @@ export const getFeeList = async (req, res) => {
 };
 
 /**
+ * Get detailed student fee information for Pay Counter
+ * GET /api/fees/student-fee-details?class=&section=&roll_no=&month=
+ */
+export const getStudentFeeDetailsController = async (req, res) => {
+  try {
+    const {
+      class: className,
+      section,
+      roll_no,
+      roll_number,
+      month
+    } = req.query;
+
+    const roll = roll_no || roll_number;
+
+    if (!className || !roll) {
+      return res.status(400).json({
+        success: false,
+        message: "Class and Roll Number are required",
+      });
+    }
+
+    const { student, error: studentErr } = await resolveCurrentStudentForPayment({
+      className,
+      rollNumber: roll,
+      section,
+    });
+
+    if (studentErr) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to resolve student",
+        error: studentErr.message,
+      });
+    }
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: `Student not found for class ${className}, roll ${roll}${section ? `, section ${section}` : ""}`,
+      });
+    }
+
+    const queryMonth = month || new Date().toISOString().slice(0, 7);
+
+    // 1. Check if bill exists for this student and month
+    const { data: existingBill } = await supabase
+      .from("fee_bills")
+      .select("id, student_id, month, year, total_amount, net_payable, bill_status, receipt_number")
+      .eq("student_id", student.id)
+      .eq("month", queryMonth)
+      .maybeSingle();
+
+    let breakdown = {
+      tuition_fee: 0,
+      computer_fee: 0,
+      exam_fee: 0,
+      annual_fee: 0,
+      transport_fee: 0,
+      previous_due: 0,
+      total_fee: 0,
+      paid_amount: 0,
+      concession_amount: 0,
+      net_payable: 0,
+    };
+
+    let billId = existingBill ? existingBill.id : null;
+    let billStatus = existingBill ? existingBill.bill_status : "unpaid";
+
+    if (existingBill) {
+      // Bill exists, fetch items
+      const { data: items } = await supabase
+        .from("fee_bill_items")
+        .select("fee_name, amount")
+        .eq("bill_id", existingBill.id);
+
+      (items || []).forEach((item) => {
+        const name = (item.fee_name || "").toLowerCase();
+        const amt = parseFloat(item.amount) || 0;
+        if (name.includes("tuition")) breakdown.tuition_fee = amt;
+        else if (name.includes("computer") || name.includes("lab")) breakdown.computer_fee = amt;
+        else if (name.includes("exam")) breakdown.exam_fee = amt;
+        else if (name.includes("annual") || name.includes("maintenance")) breakdown.annual_fee = amt;
+        else if (name.includes("transport") || name.includes("bus")) breakdown.transport_fee = amt;
+        else if (name.includes("previous") || name.includes("arrear")) breakdown.previous_due = amt;
+      });
+
+      // Fetch payments already made on this bill
+      const { data: payments } = await supabase
+        .from("fee_payments")
+        .select("amount_paid")
+        .eq("bill_id", existingBill.id);
+
+      const totalPaid = (payments || []).reduce((s, p) => s + (parseFloat(p.amount_paid) || 0), 0);
+      breakdown.paid_amount = totalPaid;
+      breakdown.total_fee = parseFloat(existingBill.total_amount) || (breakdown.tuition_fee + breakdown.computer_fee + breakdown.exam_fee + breakdown.annual_fee + breakdown.transport_fee + breakdown.previous_due);
+      breakdown.net_payable = Math.max(0, parseFloat(existingBill.net_payable ?? (breakdown.total_fee - totalPaid)));
+    } else {
+      // Bill does NOT exist yet: compute dynamically from fee_structures and student status
+      const classVariants = buildClassVariants(student.class);
+      const { data: structures } = await supabase
+        .from("fee_structures")
+        .select("fee_name, fee_amount, period")
+        .in("class", classVariants);
+
+      (structures || []).forEach((s) => {
+        const name = (s.fee_name || "").toLowerCase();
+        const amt = parseFloat(s.fee_amount) || 0;
+        if (name.includes("tuition")) breakdown.tuition_fee = amt;
+        else if (name.includes("computer") || name.includes("lab")) breakdown.computer_fee = amt;
+        else if (name.includes("exam")) breakdown.exam_fee = amt;
+        else if (name.includes("annual") || name.includes("maintenance")) breakdown.annual_fee = amt;
+      });
+
+      if (!structures || structures.length === 0) {
+        // Fallback 1: check student's past bills
+        const { data: pastBills } = await supabase
+          .from("fee_bills")
+          .select("id")
+          .eq("student_id", student.id)
+          .order("month", { ascending: false })
+          .limit(1);
+
+        if (pastBills?.length) {
+          const { data: pastItems } = await supabase
+            .from("fee_bill_items")
+            .select("fee_name, amount")
+            .eq("bill_id", pastBills[0].id);
+
+          (pastItems || []).forEach((item) => {
+            const name = (item.fee_name || "").toLowerCase();
+            const amt = parseFloat(item.amount) || 0;
+            if (name.includes("tuition")) breakdown.tuition_fee = amt;
+            else if (name.includes("computer") || name.includes("lab")) breakdown.computer_fee = amt;
+            else if (name.includes("exam")) breakdown.exam_fee = amt;
+            else if (name.includes("annual") || name.includes("maintenance")) breakdown.annual_fee = amt;
+          });
+        } else {
+          // Standard default fee heads
+          breakdown.tuition_fee = 500;
+          breakdown.computer_fee = 200;
+          breakdown.exam_fee = 200;
+          breakdown.annual_fee = 300;
+        }
+      }
+
+      // Transport charge
+      if (student.uses_transport && student.transport_charge) {
+        breakdown.transport_fee = parseFloat(student.transport_charge) || 0;
+      }
+
+      // Check previous dues
+      const { data: dues } = await supabase
+        .from("previous_dues")
+        .select("remaining_dues, remaining_due, amount")
+        .eq("student_id", student.id)
+        .eq("cleared", false);
+
+      const prevDueSum = (dues || []).reduce((s, d) => s + (parseFloat(d.remaining_dues ?? d.remaining_due ?? d.amount) || 0), 0);
+      breakdown.previous_due = prevDueSum;
+
+      breakdown.total_fee = breakdown.tuition_fee + breakdown.computer_fee + breakdown.exam_fee + breakdown.annual_fee + breakdown.transport_fee + breakdown.previous_due;
+      breakdown.net_payable = breakdown.total_fee;
+    }
+
+    const admNo = student.admission_number || `SPS-2026-${String(student.roll_no).padStart(4, "0")}`;
+
+    return res.json({
+      success: true,
+      student: {
+        id: student.id,
+        name: student.name,
+        student_name: student.name,
+        father_name: student.father_name,
+        mother_name: student.mother_name,
+        mobile: student.mobile,
+        phone: student.mobile,
+        admission_number: admNo,
+        admission_no: admNo,
+        class: student.class,
+        section: student.section,
+        roll_no: student.roll_no,
+        roll_number: student.roll_no,
+        status: student.status || "active",
+      },
+      ...breakdown,
+      fee_breakdown: breakdown,
+      bill_id: billId,
+      bill_status: billStatus,
+      month: queryMonth,
+    });
+  } catch (error) {
+    console.error("Get Student Fee Details Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error fetching student fee details",
+      error: error.message,
+    });
+  }
+};
+
+/**
  * Record fee payment
  * POST /api/fees/pay
  * Body: {
@@ -695,19 +926,29 @@ export const payFee = async (req, res) => {
     const {
       class: className,
       roll_number,
+      roll_no,
       section,
       amount_paid,
       payment_mode,
       month,
-      payment_date
+      payment_date,
+      reference_no,
+      remarks,
+      transaction_id
     } = req.body;
 
+    const roll = roll_number || roll_no;
+
     // Basic input validation
-    if (!className || !roll_number || !section || amount_paid == null || !payment_mode || !month || !payment_date) {
+    if (!className || !roll || !section || amount_paid == null || !payment_mode || !month || !payment_date) {
       return res.status(400).json({ message: "Missing required fields" });
     }
 
-    const allowedModes = ['cash', 'upi', 'online', 'cheque', 'bank_transfer', 'advance', 'advance_adjustment', 'dues_adjustment', 'adjustment'];
+    const allowedModes = [
+      'cash', 'upi', 'online', 'cheque', 'bank_transfer',
+      'card', 'pos', 'debit_card', 'credit_card', 'netbanking',
+      'advance', 'advance_adjustment', 'dues_adjustment', 'adjustment'
+    ];
     if (!allowedModes.includes(String(payment_mode).toLowerCase())) {
       return res.status(400).json({ message: `invalid payment_mode. allowed: ${allowedModes.join(',')}` });
     }
@@ -718,7 +959,7 @@ export const payFee = async (req, res) => {
     // 1) Resolve student (class + roll_no + section)
     const { student, error: studentErr } = await resolveCurrentStudentForPayment({
       className,
-      rollNumber: roll_number,
+      rollNumber: roll,
       section,
     });
 
@@ -737,16 +978,33 @@ export const payFee = async (req, res) => {
     const student_id = student.id;
 
     // 2) Resolve bill for the month (source-of-truth)
-    const { data: bill, error: billErr } = await supabase
+    let { data: bill, error: billErr } = await supabase
       .from('fee_bills')
       .select('id, month')
       .eq('student_id', student_id)
       .eq('month', month)
-      .single();
+      .maybeSingle();
 
-    if (billErr || !bill) return res.status(404).json({ message: 'Bill not found for this month' });
+    if (!bill) {
+      // Auto-generate bill for this student's class and month if not yet generated
+      try {
+        await createBillsForClass(student.class, month, student.section);
+        const { data: newBill } = await supabase
+          .from('fee_bills')
+          .select('id, month')
+          .eq('student_id', student_id)
+          .eq('month', month)
+          .maybeSingle();
+        bill = newBill;
+      } catch (genErr) {
+        console.warn('Auto bill generation notice:', genErr);
+      }
+    }
+
+    if (!bill) return res.status(404).json({ message: 'Bill not found for this month and could not be generated' });
 
     // 3) Call atomic DB function to process payment (prevents race conditions)
+    const effectiveTxId = transaction_id || reference_no || null;
     const { data: rpcData, error: rpcErr } = await supabase.rpc('fn_process_payment', {
       p_student_id: student_id,
       p_bill_id: bill.id,
@@ -754,7 +1012,7 @@ export const payFee = async (req, res) => {
       p_payment_mode: payment_mode,
       p_payment_date: payment_date,
       p_month: month,
-      p_transaction_id: req.body.transaction_id || null
+      p_transaction_id: effectiveTxId
     });
 
     if (rpcErr) {
@@ -1574,7 +1832,8 @@ export const getFeeDashboardOverview = async (req, res) => {
       0
     );
 
-    // --- KPI 2: Collected This Month ---
+    // --- KPI 2: Collected This Month & Today ---
+    const todayStr = now.toISOString().split("T")[0];
     const thisMonthPayments = allPayments.filter((p) => {
       const pDate = p.payment_date || p.created_at || "";
       return pDate.startsWith(currentMonthKey);
@@ -1584,6 +1843,15 @@ export const getFeeDashboardOverview = async (req, res) => {
       0
     );
     const transactionsCountThisMonth = thisMonthPayments.length;
+
+    const todayPayments = allPayments.filter((p) => {
+      const pDate = p.payment_date || p.created_at || "";
+      return pDate.startsWith(todayStr);
+    });
+    const collectedToday = todayPayments.reduce(
+      (sum, p) => sum + Number(p.amount_paid || 0),
+      0
+    );
 
     // --- Group bills by student_id to find the latest bill per student ---
     // Previous dues are rolled into the next month's bill, so each student's current
@@ -1707,6 +1975,7 @@ export const getFeeDashboardOverview = async (req, res) => {
     });
 
     const classWiseRealization = Object.values(classMap)
+      .filter((item) => (item.collected_raw + item.pending_raw) > 0)
       .map((item) => {
         const totalRaw = item.collected_raw + item.pending_raw;
         const percent = totalRaw > 0 ? Math.round((item.collected_raw / totalRaw) * 100) : 0;
@@ -1755,12 +2024,116 @@ export const getFeeDashboardOverview = async (req, res) => {
         };
       });
 
+    // --- Monthly Trends (Past 6 Months Dynamic Calculation) ---
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const monthlyTrends = [];
+    for (let i = 5; i >= 0; i--) {
+      const targetDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const mKey = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}`;
+      const mLabel = monthNames[targetDate.getMonth()];
+
+      const mPayments = allPayments.filter((p) => {
+        const pDate = p.payment_date || p.created_at || "";
+        return pDate.startsWith(mKey);
+      });
+      const mCol = mPayments.reduce((sum, p) => sum + Number(p.amount_paid || 0), 0);
+
+      const mBills = allBills.filter((b) => String(b.month || "").startsWith(mKey));
+      const mPend = mBills.reduce(
+        (sum, b) => (b.bill_status !== "paid" ? sum + Number(b.net_payable || 0) : sum),
+        0
+      );
+
+      monthlyTrends.push({
+        monthKey: mKey,
+        month: i === 0 ? `${mLabel} (Current)` : mLabel,
+        collected_raw: mCol,
+        pending_raw: mPend,
+        collected: `₹${Number(mCol).toLocaleString("en-IN")}`,
+        pending: `₹${Number(mPend).toLocaleString("en-IN")}`,
+      });
+    }
+
+    // --- Category Breakdown from fee_structures ---
+    let categoryBreakdown = [];
+    try {
+      const { data: structures } = await supabase
+        .from("fee_structures")
+        .select("fee_name, fee_amount, class");
+
+      if (structures && structures.length > 0) {
+        let tuition = 0,
+          transport = 0,
+          lab = 0,
+          exam = 0;
+        structures.forEach((s) => {
+          const name = (s.fee_name || "").toLowerCase();
+          const amt = parseFloat(s.fee_amount) || 0;
+          if (name.includes("tuition")) tuition += amt;
+          else if (name.includes("transport") || name.includes("bus")) transport += amt;
+          else if (name.includes("lab") || name.includes("computer") || name.includes("library"))
+            lab += amt;
+          else exam += amt;
+        });
+        const totalCat = tuition + transport + lab + exam;
+        if (totalCat > 0) {
+          categoryBreakdown = [
+            {
+              key: "tuition",
+              name: "Tuition Fees",
+              sub: "Standard & Academic",
+              amount_raw: tuition,
+              amount: `₹${Number(tuition).toLocaleString("en-IN")}`,
+              percent: Math.round((tuition / totalCat) * 100),
+              color: "#3b82f6",
+            },
+            {
+              key: "transport",
+              name: "Transport Fees",
+              sub: "Bus & Transit routes",
+              amount_raw: transport,
+              amount: `₹${Number(transport).toLocaleString("en-IN")}`,
+              percent: Math.round((transport / totalCat) * 100),
+              color: "#f59e0b",
+            },
+            {
+              key: "lab",
+              name: "Lab & Library",
+              sub: "Practical & Books",
+              amount_raw: lab,
+              amount: `₹${Number(lab).toLocaleString("en-IN")}`,
+              percent: Math.round((lab / totalCat) * 100),
+              color: "#10b981",
+            },
+            {
+              key: "exam",
+              name: "Exam & Activity",
+              sub: "Assessment & Sports",
+              amount_raw: exam,
+              amount: `₹${Number(exam).toLocaleString("en-IN")}`,
+              percent: Math.max(
+                0,
+                100 -
+                  (Math.round((tuition / totalCat) * 100) +
+                    Math.round((transport / totalCat) * 100) +
+                    Math.round((lab / totalCat) * 100))
+              ),
+              color: "#8b5cf6",
+            },
+          ];
+        }
+      }
+    } catch (catErr) {
+      console.warn("Category breakdown query notice:", catErr);
+    }
+
     return res.json({
       success: true,
       data: {
         kpis: {
           total_collected: totalCollected,
           collected_this_month: collectedThisMonth,
+          collected_today: collectedToday,
           transactions_this_month: transactionsCountThisMonth,
           pending_dues: totalPendingDues,
           pending_students_count: pendingStudentsCount,
@@ -1769,6 +2142,8 @@ export const getFeeDashboardOverview = async (req, res) => {
           cash_percentage: 100 - onlinePercentage,
           dominant_mode: dominantMode,
         },
+        monthly_trends: monthlyTrends,
+        category_breakdown: categoryBreakdown,
         recent_transactions: recentTransactions,
         class_wise_realization: classWiseRealization,
         defaulters,
@@ -1840,5 +2215,6 @@ export const saveCachedBillPdfController = async (req, res) => {
     return res.status(500).json({ success: false, error: err.message });
   }
 };
+
 
 
