@@ -4801,6 +4801,486 @@
       "rank": null,
       "status": "published",
       "calculated_at": "2026-10-29T06:19:58.740Z"
+    },
+    {
+      "id": "res-1795438571871-ugom",
+      "examination_id": "exam-1793254249217-yjre9",
+      "student_id": "debadd22-ec1c-4c08-9a96-0dedf0f93615",
+      "student_name": "Khushi Mehta",
+      "roll_no": "1",
+      "class_name": "Class 1",
+      "section": "A",
+      "total_obtained": 0,
+      "total_max": 1400,
+      "percentage": 0,
+      "grade": "F",
+      "result_status": "failed",
+      "subject_details": [
+        {
+          "subjectName": "Hindi",
+          "subjectCode": "HIN",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Hindi Writing",
+          "subjectCode": "HINW",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "English",
+          "subjectCode": "ENG",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "English Writing",
+          "subjectCode": "ENGW",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Math",
+          "subjectCode": "MTH",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Drawing",
+          "subjectCode": "DR",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "EVS",
+          "subjectCode": "EVS",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Computer",
+          "subjectCode": "COMP",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Science",
+          "subjectCode": "SC",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Urdu/Sanskrit",
+          "subjectCode": "US",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "URDU",
+          "subjectCode": "URD",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "SST",
+          "subjectCode": "SST",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "COMP / TAB",
+          "subjectCode": "COMPTAB",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "G.K",
+          "subjectCode": "GK",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        }
+      ],
+      "remarks": "Needs Improvement",
+      "rank": null,
+      "status": "draft",
+      "calculated_at": "2026-12-02T09:21:58.644Z"
+    },
+    {
+      "id": "res-1795438571871-7aif",
+      "examination_id": "exam-1793254249217-yjre9",
+      "student_id": "07c750dc-f4a0-42c1-9559-e36c0acf72b3",
+      "student_name": "Tejas Agarwal",
+      "roll_no": "2",
+      "class_name": "Class 1",
+      "section": "A",
+      "total_obtained": 0,
+      "total_max": 1400,
+      "percentage": 0,
+      "grade": "F",
+      "result_status": "failed",
+      "subject_details": [
+        {
+          "subjectName": "Hindi",
+          "subjectCode": "HIN",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Hindi Writing",
+          "subjectCode": "HINW",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "English",
+          "subjectCode": "ENG",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "English Writing",
+          "subjectCode": "ENGW",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Math",
+          "subjectCode": "MTH",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Drawing",
+          "subjectCode": "DR",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "EVS",
+          "subjectCode": "EVS",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Computer",
+          "subjectCode": "COMP",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Science",
+          "subjectCode": "SC",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Urdu/Sanskrit",
+          "subjectCode": "US",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "URDU",
+          "subjectCode": "URD",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "SST",
+          "subjectCode": "SST",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "COMP / TAB",
+          "subjectCode": "COMPTAB",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "G.K",
+          "subjectCode": "GK",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        }
+      ],
+      "remarks": "Needs Improvement",
+      "rank": null,
+      "status": "draft",
+      "calculated_at": "2026-12-02T09:21:58.644Z"
+    },
+    {
+      "id": "res-1795438571871-g8nd",
+      "examination_id": "exam-1793254249217-yjre9",
+      "student_id": "5f1c213a-e9c8-4784-be83-e1de21892224",
+      "student_name": "Aadhya Sharma",
+      "roll_no": "3",
+      "class_name": "Class 1",
+      "section": "A",
+      "total_obtained": 0,
+      "total_max": 1400,
+      "percentage": 0,
+      "grade": "F",
+      "result_status": "failed",
+      "subject_details": [
+        {
+          "subjectName": "Hindi",
+          "subjectCode": "HIN",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Hindi Writing",
+          "subjectCode": "HINW",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "English",
+          "subjectCode": "ENG",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "English Writing",
+          "subjectCode": "ENGW",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Math",
+          "subjectCode": "MTH",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Drawing",
+          "subjectCode": "DR",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "EVS",
+          "subjectCode": "EVS",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Computer",
+          "subjectCode": "COMP",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Science",
+          "subjectCode": "SC",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "Urdu/Sanskrit",
+          "subjectCode": "US",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "URDU",
+          "subjectCode": "URD",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "SST",
+          "subjectCode": "SST",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "COMP / TAB",
+          "subjectCode": "COMPTAB",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        },
+        {
+          "subjectName": "G.K",
+          "subjectCode": "GK",
+          "maxMarks": 100,
+          "passMarks": 33,
+          "marksObtained": null,
+          "attendanceStatus": "present",
+          "grade": "F",
+          "isPassed": false
+        }
+      ],
+      "remarks": "Needs Improvement",
+      "rank": null,
+      "status": "draft",
+      "calculated_at": "2026-12-02T09:21:58.644Z"
     }
   ],
   "examination_notices": [],

@@ -1,7 +1,7 @@
 {
   "id_card": {
     "category": "id_card",
-    "activeTemplateId": "id_card_rose_gold",
+    "activeTemplateId": "id_card_navy_wave",
     "customization": {
       "schoolName": "STAR PUBLIC SCHOOL",
       "tagline": "Meghwal mathia Bazar, West Champaran, Bihar - 845106",
@@ -18,7 +18,7 @@
       "validTill": "31/03/2027",
       "academicYear": "2026-2027"
     },
-    "updatedAt": "2026-11-20T19:13:24.402Z",
+    "updatedAt": "2026-11-23T14:12:17.585Z",
     "updatedBy": "ta2nfeez@gmail.com"
   },
   "admit_card": {
@@ -74,7 +74,7 @@
   },
   "marksheet": {
     "category": "marksheet",
-    "activeTemplateId": "marksheet_official_star_public",
+    "activeTemplateId": "marksheet_bihar_board",
     "customization": {
       "boardName": "BIHAR SCHOOL EXAMINATION BOARD / ACADEMIC COUNCIL",
       "schoolName": "STAR PUBLIC SCHOOL",
@@ -96,7 +96,7 @@
       "examTitle": "FIRST TERMINAL EXAMINATION RESULT - 2026",
       "termHeader": "First Term"
     },
-    "updatedAt": "2026-10-29T05:15:08.264Z",
+    "updatedAt": "2026-11-23T14:22:21.253Z",
     "updatedBy": "ta2nfeez@gmail.com"
   }
 }
